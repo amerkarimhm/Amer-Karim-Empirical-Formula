@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amer Karim — Empirical and Molecular Formula</title>
+<style>
+:root{--ink:#13212c;--muted:#5b7085;--line:#d8e1e8;--bg:#f5f8fa;--accent:#0b6f9c;--warn:#a3231b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+header{background:var(--ink);color:#fff;padding:18px 20px}
+header h1{margin:0;font-size:1.25rem}
+header p{margin:4px 0 0;color:#b9cddc;font-size:.9rem}
+main{max-width:920px;margin:0 auto;padding:18px}
+section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+label{display:block;font-weight:600;font-size:.88rem;margin-bottom:4px}
+input{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfdfe;direction:ltr;text-align:left}
+.hint{color:var(--muted);font-size:.82rem;margin:6px 0 0}
+button{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 18px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}
+th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
+td.num{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left}
+.big{font-size:1.4rem;font-weight:700;direction:ltr;text-align:center;letter-spacing:1px}
+.err{color:var(--warn);font-weight:600}
+footer{color:var(--muted);font-size:.82rem;text-align:center;padding:8px 0 24px}
+</style>
+<header>
+  <h1>Amer Karim — Empirical and Molecular Formula</h1>
+  <p>من النسب المئوية أو كتل العناصر للصيغة الأولية، ومن الكتلة المولية للصيغة الجزيئية</p>
+</header>
+<main>
+<section>
+  <h2>1) الصيغة الأولية من النسب المئوية</h2>
+  <div class="grid">
+    <div><label for="e1">العنصر الأول</label><input id="e1" value="C"></div>
+    <div><label for="p1">نسبته %</label><input id="p1" value="40"></div>
+    <div><label for="e2">العنصر الثاني</label><input id="e2" value="H"></div>
+    <div><label for="p2">نسبته %</label><input id="p2" value="6.7"></div>
+    <div><label for="e3">العنصر الثالث (اتركه فاضي لو مفيش)</label><input id="e3" value="O"></div>
+    <div><label for="p3">نسبته %</label><input id="p3" value="53.3"></div>
+  </div>
+  <p class="hint">مجموع النسب لازم يكون 100% (بفرق أقل من 1%).</p>
+  <p style="margin-top:12px"><button onclick="runPercent()">احسب الصيغة الأولية</button></p>
+  <div id="pout"></div>
+</section>
+
+<section>
+  <h2>2) الصيغة الأولية من كتل العناصر</h2>
+  <div class="grid">
+    <div><label for="m1">العنصر الأول</label><input id="m1" value="C"></div>
+    <div><label for="w1">كتلته (g)</label><input id="w1" value="12"></div>
+    <div><label for="m2">العنصر الثاني</label><input id="m2" value="H"></div>
+    <div><label for="w2">كتلته (g)</label><input id="w2" value="4"></div>
+  </div>
+  <p style="margin-top:12px"><button onclick="runMass()">احسب</button></p>
+  <div id="mout"></div>
+</section>
+
+<section>
+  <h2>3) الصيغة الجزيئية</h2>
+  <div class="grid">
+    <div><label for="mp">الصيغة الأولية (مثال CH2O)</label><input id="mp" value="CH2O"></div>
+    <div><label for="mm">الكتلة المولية للجزيء (g/mol)</label><input id="mm" value="180"></div>
+  </div>
+  <p class="hint">الصيغة الجزيئية = الصيغة الأولية × (الكتلة المولية ÷ كتلة الصيغة الأولية).</p>
+  <p style="margin-top:12px"><button onclick="runMolecular()">احسب</button></p>
+  <div id="mmout"></div>
+</section>
+<footer>Amer Karim · الصيغة الأولية والجزيئية · الكتل الذرية زي ورقة المنهج</footer>
+</main>
+<script src="lib.js"></script>
+<script>
+function row(t, v) { return '<tr><th>' + t + '</th><td class="num">' + v + '</td></tr>'; }
+function show(id, rows) { document.getElementById(id).innerHTML = '<table>' + rows.join('') + '</table>'; }
+function fail(id, e) { document.getElementById(id).innerHTML = '<p class="err">' + e.message + '</p>'; }
+function num(x) { return Number(x).toLocaleString('en-US', { maximumFractionDigits: 3 }); }
+function v(id) { return document.getElementById(id).value; }
+function collect(es, ps) {
+  var out = {};
+  for (var i = 0; i < es.length; i++) {
+    var sym = String(v(es[i]) || '').trim();
+    var val = String(v(ps[i]) || '').trim();
+    if (!sym && !val) continue;
+    if (!sym || !val) throw new Error('لازم تكمل العنصر ونسبته مع بعض');
+    out[sym] = val;
+  }
+  return out;
+}
+// parse a simple formula like CH2O or Fe2O3 into counts
+function parse(text) {
+  var t = String(text || '').replace(/\s+/g, '');
+  if (!t) throw new Error('اكتب الصيغة الأولية');
+  var counts = {}, i = 0;
+  while (i < t.length) {
+    if (!/[A-Z]/.test(t[i])) throw new Error('الصيغة مش مظبوطة: ' + t);
+    var sym = t[i]; i++;
+    while (i < t.length && /[a-z]/.test(t[i])) { sym += t[i]; i++; }
+    var start = i;
+    while (i < t.length && /[0-9]/.test(t[i])) i++;
+    var n = start === i ? 1 : Number(t.slice(start, i));
+    if (!(n > 0)) throw new Error('العدد في الصيغة لازم يكون أكبر من صفر');
+    counts[sym] = (counts[sym] || 0) + n;
+  }
+  return counts;
+}
+
+function runPercent() {
+  try {
+    var r = Empirical.fromPercentages(collect(['e1', 'e2', 'e3'], ['p1', 'p2', 'p3']));
+    var rows = ['<p class="big">' + Empirical.formulaText(r.counts) + '</p>'];
+    Object.keys(r.ratios).forEach(function (s) {
+      rows.push(row(s + ': النسبة ÷ الأصغر', num(r.ratios[s])));
+    });
+    rows.push(row('كتلة الصيغة الأولية', num(Empirical.formulaMass(r.counts)) + ' g/mol'));
+    show('pout', rows);
+  } catch (e) { fail('pout', e); }
+}
+
+function runMass() {
+  try {
+    var r = Empirical.fromMasses(collect(['m1', 'm2'], ['w1', 'w2']));
+    show('mout', ['<p class="big">' + Empirical.formulaText(r.counts) + '</p>', row('كتلة الصيغة الأولية', num(Empirical.formulaMass(r.counts)) + ' g/mol')]);
+  } catch (e) { fail('mout', e); }
+}
+
+function runMolecular() {
+  try {
+    var counts = parse(v('mp'));
+    var r = Empirical.molecularFormula(counts, v('mm'));
+    show('mmout', ['<p class="big">' + r.text + '</p>', row('المضاعف', r.multiplier), row('كتلة الصيغة الجزيئية', num(r.mass) + ' g/mol')]);
+  } catch (e) { fail('mmout', e); }
+}
+</script>
+</html>

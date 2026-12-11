@@ -1,0 +1,12 @@
+{
+  "name": "amer-karim-empirical-formula",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Empirical and molecular formula from percent composition or masses, by Amer Karim",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "author": "Amer Karim"
+}
